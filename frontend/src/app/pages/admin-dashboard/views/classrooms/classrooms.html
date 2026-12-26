@@ -1,0 +1,119 @@
+<div class="view-header">
+  <div>
+    <h2>Classrooms</h2>
+    <p>View enrolled students, unassign students back to Unassigned to re-divide, or delete/create classes.</p>
+  </div>
+
+  <div class="toolbar">
+    <select [(ngModel)]="selectedLevelId" (change)="applyFilter()" class="filter-select">
+      <option value="all">All Levels</option>
+      <option *ngFor="let lvl of levels" [value]="lvl.id">{{ lvl.name }}</option>
+    </select>
+
+    <button
+      class="unassign-all-btn"
+      (click)="clearAllDisplayedClasses()"
+      [disabled]="getTotalEnrolled() === 0"
+    >
+      Unassign All ({{ getTotalEnrolled() }})
+    </button>
+
+    <button class="create-toggle-btn" (click)="showCreateForm = !showCreateForm">
+      {{ showCreateForm ? 'Cancel' : '+ New Classroom' }}
+    </button>
+  </div>
+</div>
+
+<!-- INLINE CREATE CLASSROOM FORM -->
+<div *ngIf="showCreateForm" class="create-card">
+  <div class="create-field">
+    <label>Class Name</label>
+    <input type="text" [(ngModel)]="newClassName" placeholder="e.g. 3E" />
+  </div>
+  <div class="create-field">
+    <label>Level</label>
+    <select [(ngModel)]="newClassLevelId">
+      <option *ngFor="let lvl of levels" [value]="lvl.id">{{ lvl.name }}</option>
+    </select>
+  </div>
+  <div class="create-field">
+    <label>Academic Year</label>
+    <select [(ngModel)]="newClassYearId">
+      <option *ngFor="let yr of academicYears" [value]="yr.id">{{ yr.name }}</option>
+    </select>
+  </div>
+  <button class="save-class-btn" (click)="createClassroom()" [disabled]="isSaving || !newClassName.trim()">
+    {{ isSaving ? 'Creating...' : 'Create' }}
+  </button>
+</div>
+
+<div *ngIf="successMessage" class="alert-success">{{ successMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<div *ngIf="isLoading" class="loading">Loading classrooms...</div>
+
+<div class="classrooms-grid" *ngIf="!isLoading && filteredClassrooms.length > 0">
+  <div class="class-card" *ngFor="let cls of filteredClassrooms">
+    <div class="class-header" (click)="toggleClass(cls.id)">
+      <div>
+        <h3>{{ cls.name }} <span class="level-badge">{{ cls.level?.name }}</span></h3>
+        <p class="student-count">
+          {{ cls.enrollments?.length || 0 }} Students Enrolled
+          <span *ngIf="cls.enrollments?.length > 0"> · Avg: <strong>{{ getClassAverage(cls) }}</strong></span>
+        </p>
+      </div>
+      <div class="header-actions">
+        <button
+          *ngIf="cls.enrollments?.length > 0"
+          class="btn-empty"
+          (click)="emptyClassroom(cls, $event)"
+          title="Send all students in this class back to Unassigned"
+        >
+          Empty
+        </button>
+        <button
+          class="btn-delete"
+          (click)="deleteClassroom(cls, $event)"
+          title="Delete classroom and send students back to Unassigned"
+        >
+          Delete
+        </button>
+        <span class="arrow" [ngClass]="{'expanded': expandedClassId === cls.id}">▼</span>
+      </div>
+    </div>
+
+    <div class="student-list" *ngIf="expandedClassId === cls.id">
+      <div *ngIf="cls.enrollments?.length === 0" class="empty-list">No students in this class yet.</div>
+      <ul *ngIf="cls.enrollments?.length > 0">
+        <li *ngFor="let enrollment of cls.enrollments">
+          <div class="student-info">
+            <div class="avatar">{{ enrollment.student?.membership?.user?.profile?.firstName?.charAt(0) }}</div>
+            <div>
+              <p class="student-name">
+                {{ enrollment.student?.membership?.user?.profile?.firstName }}
+                {{ enrollment.student?.membership?.user?.profile?.lastName }}
+              </p>
+              <p class="student-id">
+                {{ enrollment.student?.studentNumber }}
+                <span *ngIf="enrollment.student?.application?.previousYearAverage !== null && enrollment.student?.application?.previousYearAverage !== undefined">
+                  · Avg: {{ enrollment.student.application.previousYearAverage }}
+                </span>
+              </p>
+            </div>
+          </div>
+          <button
+            class="btn-unassign-one"
+            (click)="unassignStudent(enrollment, cls, $event)"
+            title="Send student back to Unassigned"
+          >
+            Unassign
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="!isLoading && filteredClassrooms.length === 0" class="empty-state">
+  No classrooms found for this selection.
+</div>

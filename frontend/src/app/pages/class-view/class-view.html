@@ -1,0 +1,132 @@
+<div class="class-container">
+  <div class="class-header">
+    <div class="header-left">
+      <button class="back-btn" (click)="goBack()">← Back to Dashboard</button>
+      <div *ngIf="assignmentInfo" class="class-title">
+        <h2>{{ assignmentInfo.subjectName }} — Class {{ assignmentInfo.classroomName }}</h2>
+        <span class="class-meta">
+          {{ assignmentInfo.levelName }} · {{ assignmentInfo.subjectCode }} · Coef ×{{ assignmentInfo.coefficient }}
+        </span>
+      </div>
+      <h2 *ngIf="!assignmentInfo">Class Workspace</h2>
+    </div>
+
+    <div class="header-right">
+      <div class="view-tabs">
+        <button [class.active]="activeTab === 'feed'" (click)="activeTab = 'feed'">
+          Stream &amp; Grading ({{ posts.length }})
+        </button>
+        <button [class.active]="activeTab === 'attendance'" (click)="activeTab = 'attendance'">
+          Attendance
+        </button>
+        <button [class.active]="activeTab === 'students'" (click)="activeTab = 'students'">
+          Students ({{ students.length }})
+        </button>
+      </div>
+      <button class="create-btn" (click)="openModal()">+ Create Post</button>
+    </div>
+  </div>
+
+  <div *ngIf="gradeError" class="error-banner">{{ gradeError }}</div>
+  <div *ngIf="isLoading" class="loading">Loading class data...</div>
+
+  <!-- LEFT = CLASS CHAT | RIGHT = STREAM / ATTENDANCE / STUDENTS -->
+  <div class="content-layout" *ngIf="!isLoading">
+    <aside class="chat-left-panel" *ngIf="assignmentInfo?.classroomId">
+      <app-chat-panel
+        mode="embedded"
+        [classroomId]="assignmentInfo.classroomId"
+        [title]="'Class ' + assignmentInfo.classroomName + ' Chat'"
+      ></app-chat-panel>
+    </aside>
+
+    <section class="main-workspace">
+      <div *ngIf="activeTab === 'feed'">
+        <app-post-feed [posts]="posts" (gradeClicked)="handleGradeClick($event)"></app-post-feed>
+        <div *ngIf="posts.length === 0" class="empty-card">
+          No posts yet. Click "+ Create Post" to share a course, exercise, homework, or exam.
+        </div>
+      </div>
+
+      <div *ngIf="activeTab === 'attendance'" class="attendance-panel">
+        <div class="att-toolbar">
+          <div>
+            <h3>Student Attendance</h3>
+            <p>Record daily presence for {{ assignmentInfo?.classroomName }} ({{ assignmentInfo?.subjectName }}).</p>
+          </div>
+          <div class="att-controls">
+            <input type="date" [(ngModel)]="attendanceDate" (change)="loadAttendance()" />
+            <button class="btn-outline" (click)="markAllPresent()">All Present</button>
+            <button class="create-btn" (click)="saveAttendance()" [disabled]="isAttendanceSaving">
+              {{ isAttendanceSaving ? 'Saving...' : 'Save Attendance' }}
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="attendanceMessage" class="success-banner">{{ attendanceMessage }}</div>
+
+        <table class="att-table" *ngIf="attendanceRows.length > 0">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Status</th>
+              <th>History (P/A/L/E)</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of attendanceRows">
+              <td>
+                <strong>{{ row.fullName }}</strong>
+                <div class="stu-num">{{ row.studentNumber }}</div>
+              </td>
+              <td>
+                <div class="status-btns">
+                  <button
+                    *ngFor="let st of ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']"
+                    type="button"
+                    class="st-btn"
+                    [ngClass]="st.toLowerCase()"
+                    [class.selected]="row.status === st"
+                    (click)="row.status = st"
+                  >
+                    {{ st }}
+                  </button>
+                </div>
+              </td>
+              <td class="hist-cell">
+                <span class="h p">{{ row.summary.present }}P</span>
+                <span class="h a">{{ row.summary.absent }}A</span>
+                <span class="h l">{{ row.summary.late }}L</span>
+                <span class="h e">{{ row.summary.excused }}E</span>
+              </td>
+              <td>
+                <input type="text" [(ngModel)]="row.notes" placeholder="Optional note..." class="note-inp" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="activeTab === 'students'">
+        <app-student-list [students]="students"></app-student-list>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Create Post Modal -->
+<app-create-post-modal
+  *ngIf="showModal"
+  (close)="closeModal()"
+  (submitPost)="handleNewPost($event)"
+></app-create-post-modal>
+
+<!-- Grade Post Modal -->
+<app-grade-modal
+  *ngIf="selectedPostToGrade"
+  [post]="selectedPostToGrade"
+  [students]="students"
+  (close)="closeGradeModal()"
+  (saveGrades)="handleSaveGrades($event)"
+></app-grade-modal>

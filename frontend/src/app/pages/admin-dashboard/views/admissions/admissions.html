@@ -1,0 +1,112 @@
+<div class="view-header">
+  <h2>Admissions Dashboard</h2>
+  <p>Control the public application window and approve students.</p>
+</div>
+
+<div *ngIf="successMessage" class="success-alert" style="white-space: pre-wrap;">{{ successMessage }}</div>
+
+<!-- CONTROL PANEL -->
+<div class="control-panel">
+  <h3>Application Window Settings</h3>
+  <div class="control-row">
+    <div class="toggle-switch">
+      <label>
+        <input type="checkbox" [(ngModel)]="isAdmissionsOpen">
+        <span class="slider"></span>
+      </label>
+      <span class="status-text" [ngClass]="{'open': isAdmissionsOpen}">
+        {{ isAdmissionsOpen ? 'OPEN' : 'CLOSED' }}
+      </span>
+    </div>
+    <div class="date-group">
+      <label>Start Date</label>
+      <input type="date" [(ngModel)]="startDate">
+    </div>
+    <div class="date-group">
+      <label>End Date</label>
+      <input type="date" [(ngModel)]="endDate">
+    </div>
+    <button class="save-btn" (click)="saveAdmissionsSettings()" [disabled]="isUpdatingSettings">
+      {{ isUpdatingSettings ? 'Saving...' : 'Save Settings' }}
+    </button>
+  </div>
+</div>
+
+<!-- PENDING APPLICATIONS TABLE -->
+<div class="section-header-row">
+  <div class="section-title" style="margin: 0;">Pending Applications ({{ applications.length }})</div>
+  <button
+    *ngIf="applications.length > 0"
+    class="approve-btn"
+    (click)="approveAllPending()"
+    [disabled]="isBulkApproving"
+  >
+    {{ isBulkApproving ? 'Approving All...' : 'Approve All Pending' }}
+  </button>
+</div>
+
+<div *ngIf="isLoading" class="loading">Loading applications...</div>
+
+<div class="table-container" *ngIf="!isLoading && applications.length > 0">
+  <table>
+    <thead>
+      <tr>
+        <th>Student Name</th>
+        <th>DOB</th>
+        <th>Requested Level</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <ng-container *ngFor="let app of applications">
+        <tr class="main-row" (click)="toggleRow(app.id)">
+          <td class="name-cell">
+            <span class="expand-icon">{{ expandedAppId === app.id ? '▼' : '▶' }}</span>
+            {{ app.studentFirstName }} {{ app.studentLastName }}
+          </td>
+          <td>{{ app.dateOfBirth | date:'mediumDate' }}</td>
+          <td>{{ app.requestedLevel?.name }}</td>
+          <td>
+            <!-- Approve & Reject -->
+            <button class="approve-btn" (click)="$event.stopPropagation(); approve(app)">Approve</button>
+            <button class="reject-btn" style="margin-left: 6px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;" (click)="$event.stopPropagation(); reject(app)">Reject</button>
+          </td>
+        </tr>
+
+        <tr *ngIf="expandedAppId === app.id" class="details-row">
+          <td colspan="4">
+            <div class="details-grid">
+              <div class="detail-section">
+                <h4>Student Details</h4>
+                <p><strong>Gender:</strong> {{ app.gender }}</p>
+                <p><strong>Nationality:</strong> {{ app.nationality || 'N/A' }}</p>
+                <p><strong>Blood Group:</strong> {{ app.bloodGroup || 'N/A' }}</p>
+                <p><strong>Address:</strong> {{ app.address }}</p>
+              </div>
+              <div class="detail-section">
+                <h4>Parent Information</h4>
+                <p><strong>Father:</strong> {{ app.fatherName }} ({{ app.fatherPhone }})</p>
+                <p><strong>Father Email:</strong> {{ app.fatherEmail || 'N/A' }}</p>
+                <p><strong>Father CIN:</strong> {{ app.fatherCin || 'N/A' }}</p>
+                <p><strong>Mother:</strong> {{ app.motherName }} ({{ app.motherPhone }})</p>
+                <p><strong>Mother Email:</strong> {{ app.motherEmail || 'N/A' }}</p>
+                <p><strong>Mother CIN:</strong> {{ app.motherCin || 'N/A' }}</p>
+              </div>
+              <div class="detail-section">
+                <h4>Previous School</h4>
+                <p><strong>Previous School:</strong> {{ app.previousSchoolName || 'N/A' }}</p>
+                <p><strong>Previous Average:</strong> {{ app.previousYearAverage || 'N/A' }}</p>
+                <p><strong>Allergies:</strong> {{ app.allergies || 'None' }}</p>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </ng-container>
+    </tbody>
+  </table>
+</div>
+
+<div *ngIf="!isLoading && applications.length === 0" class="empty-state">
+  No pending applications.
+</div>
+<!-- REMOVED the <app-enroll-modal> from here -->

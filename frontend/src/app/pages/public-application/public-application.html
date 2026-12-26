@@ -1,0 +1,376 @@
+
+<div class="application-container">
+  <div class="header">
+    <h1>{{ schoolName }}</h1>
+    <p>Student Admission Application</p>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">
+    Loading application form...
+  </div>
+
+  <div *ngIf="errorMessage" class="error-alert">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="!isLoading && !isOpen && !successResponse" class="closed-card">
+    <div class="icon closed">✕</div>
+    <h2>Admissions Closed</h2>
+    <p>{{ closedMessage }}</p>
+  </div>
+
+  <div *ngIf="successResponse" class="success-card">
+    <div class="icon">✓</div>
+    <h2>Application Submitted!</h2>
+    <p>Thank you for applying to {{ schoolName }}.</p>
+
+    <div class="reference-box">
+      <p>Your Reference Number:</p>
+      <strong>{{ successResponse.referenceNumber }}</strong>
+    </div>
+
+    <p class="note">
+      Please keep this reference number safe.
+      You can use it to track your application status.
+    </p>
+  </div>
+
+  <form
+    *ngIf="!isLoading && isOpen && !successResponse"
+    (ngSubmit)="onSubmit()"
+    #applicationForm="ngForm"
+    class="application-form"
+  >
+
+    <!-- 1. STUDENT INFORMATION -->
+    <div class="section-title">1. Student Information</div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>First Name</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.studentFirstName"
+          name="studentFirstName"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Last Name</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.studentLastName"
+          name="studentLastName"
+          required
+        >
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Date of Birth</label>
+        <input
+          type="date"
+          [(ngModel)]="formData.dateOfBirth"
+          name="dateOfBirth"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Gender</label>
+        <select
+          [(ngModel)]="formData.gender"
+          name="gender"
+          required
+        >
+          <option value="MALE">Male</option>
+          <option value="FEMALE">Female</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Nationality</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.nationality"
+          name="nationality"
+        >
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Blood Group</label>
+        <select
+          [(ngModel)]="formData.bloodGroup"
+          name="bloodGroup"
+        >
+          <option value="" disabled>Select blood group</option>
+          <option *ngFor="let blood of bloodGroups" [value]="blood">
+            {{ blood }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Requested Level</label>
+        <select
+          [(ngModel)]="formData.requestedLevelId"
+          name="requestedLevelId"
+          required
+        >
+          <option value="" disabled>Select a level</option>
+          <option *ngFor="let level of levels" [value]="level.id">
+            {{ level.name }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 2. PREVIOUS EDUCATION -->
+    <div class="section-title">2. Previous Education</div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Previous School Name</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.previousSchoolName"
+          name="previousSchoolName"
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Previous Level</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.previousLevelName"
+          name="previousLevelName"
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Previous Average (out of 20)</label>
+        <input
+          type="number"
+          step="0.1"
+          min="0"
+          max="20"
+          [(ngModel)]="formData.previousYearAverage"
+          name="previousYearAverage"
+        >
+      </div>
+    </div>
+
+    <!-- 3. FATHER INFORMATION -->
+    <div class="section-title">3. Father's Information</div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.fatherName"
+          name="fatherName"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>National ID (CIN)</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.fatherCin"
+          name="fatherCin"
+        >
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Phone</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.fatherPhone"
+          name="fatherPhone"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input
+          type="email"
+          [(ngModel)]="formData.fatherEmail"
+          name="fatherEmail"
+          placeholder="father@example.com"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Profession</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.fatherProfession"
+          name="fatherProfession"
+        >
+      </div>
+    </div>
+
+    <!-- 4. MOTHER INFORMATION -->
+    <div class="section-title">4. Mother's Information</div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.motherName"
+          name="motherName"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>National ID (CIN)</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.motherCin"
+          name="motherCin"
+        >
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Phone</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.motherPhone"
+          name="motherPhone"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input
+          type="email"
+          [(ngModel)]="formData.motherEmail"
+          name="motherEmail"
+          placeholder="mother@example.com"
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Profession</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.motherProfession"
+          name="motherProfession"
+        >
+      </div>
+    </div>
+
+    <!-- 5. MEDICAL INFORMATION -->
+    <div class="section-title">5. Medical Information</div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Allergies</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.allergies"
+          name="allergies"
+          placeholder="Enter any allergies"
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Medical Conditions</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.medicalConditions"
+          name="medicalConditions"
+          placeholder="Enter any medical conditions"
+        >
+      </div>
+    </div>
+
+    <!-- 6. ADDRESS & MAP -->
+    <div class="section-title">6. Address & Location</div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label>Street Address</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.address"
+          name="address"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label>City</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.city"
+          name="city"
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Postal Code</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.postalCode"
+          name="postalCode"
+        >
+      </div>
+    </div>
+
+    <p class="note">
+      Please click on the map to pinpoint your home address.
+    </p>
+
+    <div
+      id="map"
+      style="height: 300px; width: 100%; border-radius: 8px; margin-bottom: 20px; z-index: 1;"
+    ></div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Latitude (Auto-filled)</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.latitude"
+          name="latitude"
+          readonly
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Longitude (Auto-filled)</label>
+        <input
+          type="text"
+          [(ngModel)]="formData.longitude"
+          name="longitude"
+          readonly
+        >
+      </div>
+    </div>
+
+    <button
+      type="submit"
+      [disabled]="isSubmitting || applicationForm.invalid"
+      class="submit-btn"
+    >
+      {{ isSubmitting ? 'Submitting...' : 'Submit Application' }}
+    </button>
+
+  </form>
+</div>

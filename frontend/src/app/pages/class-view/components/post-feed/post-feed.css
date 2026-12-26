@@ -1,0 +1,82 @@
+.feed { display: flex; flex-direction: column; gap: 15px; }
+.post-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 4px solid #2563eb; }
+.post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.type-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+.type-badge.homework { background: #dcfce7; color: #166534; }
+.type-badge.exam { background: #fee2e2; color: #991b1b; }
+.type-badge.course { background: #e0f2fe; color: #075985; }
+h3 { margin: 0; color: #1e293b; }
+.description { color: #475569; margin-bottom: 15px; }
+.post-footer { display: flex; justify-content: space-between; font-size: 13px; color: #64748b; border-top: 1px solid #f1f5f9; padding-top: 10px; }
+.no-posts { text-align: center; color: #94a3b8; padding: 40px; background: white; border-radius: 10px; }
+.grade-btn {
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #bae6fd;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.grade-btn:hover {
+  background: #bae6fd;
+}
+/* ... existing css ... */
+
+.type-badge {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Add specific colors for each type */
+.type-badge.homework {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.type-badge.exam {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.type-badge.course {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.type-badge.project {
+  background: #fef08a;
+  color: #854d0e;
+}
+
+.type-badge.quiz {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+/* Default for others */
+.type-badge {
+  background: #f1f5f9;
+  color: #475569;
+}
+.attachments {
+  margin-bottom: 15px;
+}
+.file-link {
+  display: inline-block;
+  background: #f1f5f9;
+  color: #2563eb;
+  padding: 5px 10px;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 13px;
+  margin-right: 10px;
+  border: 1px solid #e2e8f0;
+}
+.file-link:hover {
+  background: #e2e8f0;
+}

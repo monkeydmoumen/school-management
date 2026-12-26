@@ -1,0 +1,11 @@
+<aside class="sidebar">
+  <div class="sidebar-label">Administration</div>
+  <button
+    *ngFor="let item of navItems"
+    [class.active]="activeTab === item.id"
+    (click)="changeTab(item.id)"
+  >
+    <span class="nav-icon">{{ item.icon }}</span>
+    <span>{{ item.label }}</span>
+  </button>
+</aside>

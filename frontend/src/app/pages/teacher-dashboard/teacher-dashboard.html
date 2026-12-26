@@ -1,0 +1,49 @@
+<app-topbar *ngIf="!isLoading" [userName]="teacherName"></app-topbar>
+
+<div class="dashboard-container">
+  <div class="header-section" *ngIf="!isLoading">
+    <div>
+      <div class="dept-badge" *ngIf="department">{{ department }}</div>
+      <h2>Teacher Workspace</h2>
+      <p>Click any class to open its live class chat, course stream, grading, and attendance.</p>
+    </div>
+
+    <div class="tab-pills">
+      <button [class.active]="activeTab === 'classes'" (click)="activeTab = 'classes'">
+        My Classes ({{ classes.length }})
+      </button>
+      <button [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'">
+        Messages &amp; School Chat
+      </button>
+    </div>
+  </div>
+
+  <!-- ADMIN-POSTED ABSENCE NOTICES FOR THIS TEACHER -->
+  <div class="absence-alert" *ngIf="!isLoading && absences.length > 0 && activeTab === 'classes'">
+    <strong>Absence Notices Recorded by Administration:</strong>
+    <div class="ab-items">
+      <span *ngFor="let ab of absences" class="ab-chip">
+        {{ ab.status }} on {{ ab.date | date:'mediumDate' }}<span *ngIf="ab.endDate"> → {{ ab.endDate | date:'mediumDate' }}</span>
+        <span *ngIf="ab.reason"> ({{ ab.reason }})</span>
+      </span>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">
+    <h3>Loading your workspace...</h3>
+  </div>
+
+  <div *ngIf="!isLoading && activeTab === 'classes'">
+    <div class="class-grid" *ngIf="classes.length > 0">
+      <app-class-card *ngFor="let cls of classes" [assignment]="cls"></app-class-card>
+    </div>
+
+    <div *ngIf="classes.length === 0" class="empty-state">
+      You are not assigned to any classes yet.
+    </div>
+  </div>
+
+  <div *ngIf="!isLoading && activeTab === 'chat'">
+    <app-chat-panel mode="full"></app-chat-panel>
+  </div>
+</div>

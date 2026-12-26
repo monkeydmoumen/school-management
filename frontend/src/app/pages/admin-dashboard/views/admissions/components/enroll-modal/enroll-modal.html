@@ -1,0 +1,49 @@
+<div class="modal-overlay">
+  <div class="modal-content">
+    
+    <div *ngIf="!generatedCredentials">
+      <h2>Approve & Enroll Student</h2>
+      <p>Enrolling <strong>{{ application.studentFirstName }} {{ application.studentLastName }}</strong></p>
+      
+      <div class="form-group">
+        <label>Select Academic Year</label>
+        <select [(ngModel)]="selectedYearId">
+          <option value="" disabled>Choose a year</option>
+          <option *ngFor="let year of academicYears" [value]="year.id">{{ year.name }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Select Classroom</label>
+        <select [(ngModel)]="selectedClassroomId">
+          <option value="" disabled>Choose a class</option>
+          <option *ngFor="let cls of classrooms" [value]="cls.id">
+            {{ cls.name }} ({{ cls.level?.name }})
+          </option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button class="cancel-btn" (click)="closeModal()">Cancel</button>
+<button class="submit-btn" (click)="enroll()" [disabled]="isSubmitting || !selectedClassroomId || !selectedYearId">
+  {{ isSubmitting ? 'Processing...' : (application.isAlreadyApproved ? 'Confirm Enrollment' : 'Approve & Enroll') }}
+</button>
+      </div>
+    </div>
+
+    <div *ngIf="generatedCredentials" class="success-state">
+      <div class="icon">✓</div>
+      <h2>Student Enrolled!</h2>
+      <p>Please copy these credentials for the parent.</p>
+      
+      <div class="credentials-box">
+        <p><strong>Email:</strong> {{ generatedCredentials.email }}</p>
+        <p><strong>Password:</strong> {{ generatedCredentials.password }}</p>
+        <p><strong>Student ID:</strong> {{ generatedCredentials.studentNumber }}</p>
+      </div>
+
+      <button class="submit-btn" (click)="closeModal()" style="width: 100%;">Done</button>
+    </div>
+
+  </div>
+</div>

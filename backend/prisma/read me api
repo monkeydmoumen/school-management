@@ -1,0 +1,115 @@
+🔓 Public Endpoints (No Auth Required)
+Used by parents to apply.
+
+GET /api/public/admissions/form/:schoolSlug (Get school name and levels)
+
+POST /api/public/admissions/submit/:schoolSlug (Submit a single application)
+
+POST /api/public/admissions/submit-bulk/:schoolSlug (Submit multiple applications)
+
+GET /api/public/admissions/track/:referenceNumber (Track application status)
+
+🔑 Auth Endpoints
+Used by everyone to log in.
+
+POST /api/auth/login (Returns JWT token)
+
+POST /api/auth/register (Creates Admin & School)
+
+👑 Admin Endpoints (Requires Admin Bearer Token)
+Used by the Admin Dashboard.
+Academic Setup:
+
+POST /api/admin/academic-years (Create a year like 2026-2027)
+
+GET /api/admin/academic-years (List all years)
+
+POST /api/admin/levels (Create 1st Year, 2nd Year, etc.)
+
+GET /api/admin/levels (List all levels)
+
+POST /api/admin/departments (Create Arabic, Science, etc.)
+
+GET /api/admin/departments (List all departments and their subjects)
+
+POST /api/admin/subjects (Create a subject)
+
+POST /api/admin/levels/assign-subjects (Assign subjects to a level)
+
+POST /api/admin/classrooms (Create Class 1A, 1B, etc.)
+
+GET /api/admin/classrooms (View all classes and their enrolled students)
+
+Admissions:
+
+GET /api/admin/admissions/applications (See pending applications)
+
+POST /api/admin/admissions/applications/:id/approve (Approve, creates student account)
+
+POST /api/admin/admissions/applications/:id/reject (Reject)
+
+Teachers & Students:
+
+POST /api/admin/teachers (Create a teacher)
+
+GET /api/admin/teachers (List all teachers and their departments)
+
+POST /api/admin/teachers/:id/specializations (Add specific subjects a teacher can teach)
+
+POST /api/admin/assign-teacher (Assign teacher to a class)
+
+GET /api/admin/students (List all students)
+
+POST /api/admin/enroll-student (Put a student into a class)
+
+POST /api/admin/reset-password (Reset a student's password)
+
+🎒 Student Endpoints (Requires Student Token)
+GET /api/student/my-dashboard (Gets the student's class, subjects, and teachers)
+
+👨‍🏫 Teacher Endpoints (Requires Teacher Token)
+GET /api/teacher/my-classes (Gets the teacher's Google Classroom grid)
+
+
+
+
+Approved! Email: ahmed.ben ali.9701@d148ac5e.school.com | Password: Stu-7335
+Approved! Email: sarra.trabelsi.3815@d148ac5e.school.com | Password: Stu-1414
+Approved! Email: youssef.mansour.5622@d148ac5e.school.com | Password: Stu-7599
+Approved! Email: mariem.khelifi.2962@d148ac5e.school.com | Password: Stu-6267
+Approved! Email: aziz.bouazizi.9355@d148ac5e.school.com | Password: Stu-9291
+Approved! Email: rania.gharbi.3042@d148ac5e.school.com | Password: Stu-4623
+Approved! Email: omar.jebali.9454@d148ac5e.school.com | Password: Stu-2167
+Approved! Email: lina.saidi.4455@d148ac5e.school.com | Password: Stu-1374
+Approved! Email: lina.saidi.4455@d148ac5e.school.com | Password: Stu-1374
+Approved! Email: yasmine.mejri.4996@d148ac5e.school.com | Password: Stu-3357
+Approved! Email: yasmine.mejri.4996@d148ac5e.school.com | Password: Stu-3357
+Approved! Email: cyrine.abdallah.8188@d148ac5e.school.com | Password: Stu-3019
+Approved! Email: hamza.ferchichi.9650@d148ac5e.school.com | Password: Stu-1129
+Approved! Email: nour.baccouche.9626@d148ac5e.school.com | Password: Stu-3848
+Approved! Email: ayoub.chaabane.5882@d148ac5e.school.com | Password: Stu-6826
+Approved! Email: eya.dridi.8993@d148ac5e.school.com | Password: Stu-7841
+Approved! Email: malek.souissi.1904@d148ac5e.school.com | Password: Stu-4108
+Approved! Email: iyed.mabrouk.2776@d148ac5e.school.com | Password: Stu-2274
+Approved! Email: kenza.zouari.2002@d148ac5e.school.com | Password: Stu-5591
+Approved! Email: firas.kammoun.3546@d148ac5e.school.com | Password: Stu-4709
+Approved! Email: amina.msakni.9863@d148ac5e.school.com | Password: Stu-9292
+Approved! Email: zakaria.ayari.7246@d148ac5e.school.com | Password: Stu-9001
+Approved! Email: farah.sassi.1648@d148ac5e.school.com | Password: Stu-6288
+Approved! Email: mehdi.kacem.4223@d148ac5e.school.com | Password: Stu-2997
+Approved! Email: salma.guesmi.1489@d148ac5e.school.com | Password: Stu-7127
+Approved! Email: anis.ouerghi.1887@d148ac5e.school.com | Password: Stu-7555
+Approved! Email: rym.miled.6382@d148ac5e.school.com | Password: Stu-4065
+Approved! Email: wael.amri.8319@d148ac5e.school.com | Password: Stu-6153
+Approved! Email: chaima.dhaoui.8606@d148ac5e.school.com | Password: Stu-6135
+Approved! Email: sami.bouzid.9178@d148ac5e.school.com | Password: Stu-3761
+Approved! Email: aya.mabrouki.1192@d148ac5e.school.com | Password: Stu-3484
+Approved! Email: nidhal.slimani.7537@d148ac5e.school.com | Password: Stu-6989
+Approved! Email: eline.bouslama.1270@d148ac5e.school.com | Password: Stu-3009
+Approved! Email: iheb.hadded.5651@d148ac5e.school.com | Password: Stu-4013
+Approved! Email: nesrine.khlifi.8520@d148ac5e.school.com | Password: Stu-8825
+Approved! Email: amine.hajji.2640@d148ac5e.school.com | Password: Stu-2999
+Approved! Email: hiba.allah.1652@d148ac5e.school.com | Password: Stu-2807
+Approved! Email: achref.guizani.7626@d148ac5e.school.com | Password: Stu-8688
+Approved! Email: lilia.chaouch.6442@d148ac5e.school.com | Password: Stu-6424
+Approved! Email: rayen.ben salah.1123@d148ac5e.school.com | Password: Stu-1597

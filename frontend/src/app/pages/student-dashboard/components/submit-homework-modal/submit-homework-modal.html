@@ -1,0 +1,24 @@
+<div class="modal-overlay">
+  <div class="modal-content">
+    <h2>Submit Work</h2>
+    <p>For: {{ post.title }}</p>
+    <form (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label>Your Answer / Notes</label>
+        <textarea [(ngModel)]="content" name="content" rows="4" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Upload File (Optional)</label>
+        <input type="file" (change)="onFileSelected($event)">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="cancel-btn" (click)="closeModal()">Cancel</button>
+        <button type="submit" class="submit-btn" [disabled]="isUploading || !content">
+          {{ isUploading ? 'Uploading...' : 'Submit' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

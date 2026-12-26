@@ -1,0 +1,216 @@
+<div class="view-header">
+  <div>
+    <h2>Teachers &amp; Absences</h2>
+    <p>Create teachers, assign classes by department, reset credentials, and post teacher absence notices.</p>
+  </div>
+  <div class="header-btns">
+    <button class="btn-outline" (click)="openAbsenceModal()">+ Post Teacher Absence</button>
+    <button class="btn-primary" (click)="showCreateModal = true">+ New Teacher</button>
+  </div>
+</div>
+
+<div *ngIf="resetResult" class="password-banner">
+  <div>
+    <strong>Teacher Password Reset:</strong>
+    <span>{{ resetResult.email }} → <code>{{ resetResult.newPassword }}</code></span>
+  </div>
+  <button class="btn-sm" (click)="resetResult = null">Dismiss</button>
+</div>
+
+<div *ngIf="successMessage" class="alert-success">{{ successMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<div *ngIf="isLoading" class="loading">Loading teachers...</div>
+
+<div class="table-container" *ngIf="!isLoading && teachers.length > 0">
+  <table>
+    <thead>
+      <tr>
+        <th>Emp #</th>
+        <th>Teacher</th>
+        <th>Department</th>
+        <th>Assigned Classes &amp; Subjects</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let teacher of teachers">
+        <td><span class="mono-tag">{{ teacher.employeeNumber || '—' }}</span></td>
+        <td class="name-cell">
+          <strong>{{ teacher.membership?.user?.profile?.firstName }} {{ teacher.membership?.user?.profile?.lastName }}</strong>
+          <div class="email-sub">{{ teacher.membership?.user?.email }}</div>
+          <div class="title-sub" *ngIf="teacher.title">{{ teacher.title }}</div>
+        </td>
+        <td>
+          <span class="badge" *ngIf="teacher.department">{{ teacher.department.name }}</span>
+          <span class="badge empty" *ngIf="!teacher.department">No Department</span>
+        </td>
+        <td>
+          <div class="class-tags" *ngIf="getUniqueClasses(teacher).length > 0">
+            <div class="class-group-pill" *ngFor="let grp of getUniqueClasses(teacher)">
+              <strong>{{ grp.classroomName }}</strong>
+              <span class="subj-count">({{ grp.assignments.length }} subj)</span>
+              <div class="mini-subjs">
+                <span *ngFor="let a of grp.assignments" class="subj-mini">
+                  {{ a.subject?.code }}
+                  <button class="x-btn" (click)="removeAssignment(a)" title="Unassign">×</button>
+                </span>
+              </div>
+            </div>
+          </div>
+          <span class="none-text" *ngIf="getUniqueClasses(teacher).length === 0">Unassigned</span>
+        </td>
+        <td class="actions-cell">
+          <button class="btn-sm assign" (click)="openAssignModal(teacher)">+ Assign Class</button>
+          <button class="btn-sm warn" (click)="openAbsenceModal(teacher)">Mark Absent</button>
+          <button class="btn-sm" (click)="resetTeacherPassword(teacher)">Reset PW</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- TEACHER ABSENCES LOG -->
+<div class="panel" *ngIf="!isLoading">
+  <div class="panel-head">
+    <h3>Posted Teacher Absences ({{ absences.length }})</h3>
+    <button class="btn-outline" (click)="openAbsenceModal()">+ Post Absence</button>
+  </div>
+
+  <div *ngIf="absences.length === 0" class="empty-note">No teacher absences posted.</div>
+
+  <div class="absence-grid" *ngIf="absences.length > 0">
+    <div class="absence-card" *ngFor="let ab of absences">
+      <div class="ab-top">
+        <div>
+          <strong>{{ ab.teacher?.membership?.user?.profile?.firstName }} {{ ab.teacher?.membership?.user?.profile?.lastName }}</strong>
+          <span class="dept-mini">{{ ab.teacher?.department?.name || 'Staff' }}</span>
+        </div>
+        <span class="status-pill" [ngClass]="ab.status.toLowerCase()">{{ ab.status }}</span>
+      </div>
+      <div class="ab-dates">
+        {{ ab.date | date:'mediumDate' }}<span *ngIf="ab.endDate"> → {{ ab.endDate | date:'mediumDate' }}</span>
+      </div>
+      <p class="ab-reason" *ngIf="ab.reason">{{ ab.reason }}</p>
+      <div class="ab-foot">
+        <span>{{ ab.notifyStudents ? 'Students notified' : 'Internal only' }}</span>
+        <button class="del-link" (click)="deleteAbsence(ab)">Remove</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE TEACHER MODAL -->
+<div class="modal-backdrop" *ngIf="showCreateModal" (click)="showCreateModal = false">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Create New Teacher</h3>
+      <button class="close-x" (click)="showCreateModal = false">×</button>
+    </div>
+    <div class="form-grid">
+      <div>
+        <label>First Name</label>
+        <input type="text" [(ngModel)]="newTeacher.firstName" />
+      </div>
+      <div>
+        <label>Last Name</label>
+        <input type="text" [(ngModel)]="newTeacher.lastName" />
+      </div>
+      <div>
+        <label>Email</label>
+        <input type="email" [(ngModel)]="newTeacher.email" placeholder="teacher@myschool.com" />
+      </div>
+      <div>
+        <label>Initial Password</label>
+        <input type="text" [(ngModel)]="newTeacher.password" />
+      </div>
+      <div>
+        <label>Department</label>
+        <select [(ngModel)]="newTeacher.departmentId">
+          <option *ngFor="let d of departments" [value]="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+      <div>
+        <label>Employee # (optional)</label>
+        <input type="text" [(ngModel)]="newTeacher.employeeNumber" placeholder="e.g. ENG-003" />
+      </div>
+      <div>
+        <label>Title (optional)</label>
+        <input type="text" [(ngModel)]="newTeacher.title" placeholder="e.g. Math Teacher" />
+      </div>
+      <div>
+        <label>Phone (optional)</label>
+        <input type="text" [(ngModel)]="newTeacher.phone" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-sm" (click)="showCreateModal = false">Cancel</button>
+      <button class="btn-primary" (click)="createTeacher()" [disabled]="isSaving">Create Teacher</button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSIGN CLASSROOM MODAL -->
+<div class="modal-backdrop" *ngIf="assignTargetTeacher" (click)="assignTargetTeacher = null">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Assign Teacher to Classroom</h3>
+      <button class="close-x" (click)="assignTargetTeacher = null">×</button>
+    </div>
+    <p class="sub">
+      Teacher: <strong>{{ assignTargetTeacher.membership?.user?.profile?.firstName }} {{ assignTargetTeacher.membership?.user?.profile?.lastName }}</strong>
+      ({{ assignTargetTeacher.department?.name || 'No Dept' }})
+    </p>
+    <label>Select Classroom</label>
+    <select [(ngModel)]="assignClassroomId">
+      <option *ngFor="let c of classrooms" [value]="c.id">{{ c.name }} — {{ c.level?.name }}</option>
+    </select>
+    <p class="hint">All subjects in this classroom's level belonging to {{ assignTargetTeacher.department?.name }} will be assigned automatically.</p>
+    <div class="modal-foot">
+      <button class="btn-sm" (click)="assignTargetTeacher = null">Cancel</button>
+      <button class="btn-primary" (click)="assignTeacherToClass()" [disabled]="isSaving">Assign Class</button>
+    </div>
+  </div>
+</div>
+
+<!-- POST TEACHER ABSENCE MODAL -->
+<div class="modal-backdrop" *ngIf="showAbsenceModal" (click)="showAbsenceModal = false">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Post Teacher Absence</h3>
+      <button class="close-x" (click)="showAbsenceModal = false">×</button>
+    </div>
+    <label>Teacher</label>
+    <select [(ngModel)]="absenceForm.teacherId">
+      <option *ngFor="let t of teachers" [value]="t.id">
+        {{ t.membership?.user?.profile?.firstName }} {{ t.membership?.user?.profile?.lastName }} ({{ t.department?.name || 'Staff' }})
+      </option>
+    </select>
+    <div class="form-grid">
+      <div>
+        <label>Start Date</label>
+        <input type="date" [(ngModel)]="absenceForm.date" />
+      </div>
+      <div>
+        <label>End Date (optional)</label>
+        <input type="date" [(ngModel)]="absenceForm.endDate" />
+      </div>
+    </div>
+    <label>Status</label>
+    <select [(ngModel)]="absenceForm.status">
+      <option value="ABSENT">ABSENT</option>
+      <option value="EXCUSED">EXCUSED</option>
+      <option value="LATE">LATE</option>
+    </select>
+    <label>Reason / Substitute Note</label>
+    <input type="text" [(ngModel)]="absenceForm.reason" placeholder="e.g. Medical leave — classes rescheduled" />
+    <label class="checkbox-row">
+      <input type="checkbox" [(ngModel)]="absenceForm.notifyStudents" />
+      <span>Notify affected students on their dashboard</span>
+    </label>
+    <div class="modal-foot">
+      <button class="btn-sm" (click)="showAbsenceModal = false">Cancel</button>
+      <button class="btn-primary" (click)="submitAbsence()" [disabled]="isSaving">Post Absence</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+<div class="subject-card" (click)="enterSubject()">
+  <div class="card-header">
+    <div>
+      <span class="dept-mini" *ngIf="subject.departmentName">{{ subject.departmentName }}</span>
+      <h3>{{ subject.subjectName }}</h3>
+    </div>
+    <span class="badge">{{ subject.subjectCode }}</span>
+  </div>
+  <div class="card-body">
+    <p>Teacher: <strong>{{ subject.teacherName }}</strong></p>
+    <span class="coef-badge" *ngIf="subject.coefficient">Coef ×{{ subject.coefficient }}</span>
+  </div>
+  <div class="card-footer">
+    <button>Open Subject →</button>
+  </div>
+</div>

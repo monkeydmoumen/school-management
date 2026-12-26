@@ -1,0 +1,177 @@
+<div class="view-header">
+  <div class="header-title">
+    <h2>Unassigned Students &amp; Class Division</h2>
+    <p>Assign students manually or divide them into classes using Average, Tiers, Gender, or K-Means Map Clustering.</p>
+  </div>
+
+  <!-- FILTER & DIVISION STRATEGY PANEL -->
+  <div class="control-panel">
+    <div class="form-group">
+      <label>Academic Year</label>
+      <select [(ngModel)]="selectedYearId" (change)="applyFilter()">
+        <option *ngFor="let yr of academicYears" [value]="yr.id">{{ yr.name }}</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Filter by Level</label>
+      <select [(ngModel)]="selectedLevelId" (change)="applyFilter()">
+        <option value="all">All Levels</option>
+        <option *ngFor="let lvl of levels" [value]="lvl.id">{{ lvl.name }}</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Division Strategy</label>
+      <select [(ngModel)]="selectedStrategy" (change)="onStrategyChange()">
+        <option *ngFor="let st of strategies" [value]="st.value">{{ st.label }}</option>
+      </select>
+    </div>
+
+    <div class="form-group" *ngIf="selectedStrategy === 'kmeans_geo'">
+      <label>Clusters (K)</label>
+      <select [(ngModel)]="clusterCount" (change)="hasPreviewed && autoDistribute()">
+        <option [ngValue]="2">2 Groups</option>
+        <option [ngValue]="3">3 Groups</option>
+        <option [ngValue]="4">4 Groups</option>
+      </select>
+    </div>
+
+    <button class="auto-btn" (click)="autoDistribute()" [disabled]="isDistributing || selectedLevelId === 'all'">
+      {{ isDistributing ? 'Calculating...' : 'Preview Class Division' }}
+    </button>
+  </div>
+</div>
+
+<div *ngIf="successMessage" class="alert-success">{{ successMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<div *ngIf="isLoading" class="loading">Loading students...</div>
+
+<!-- 1. THE SMART DISTRIBUTION PREVIEW (Shown at top when previewed) -->
+<div *ngIf="hasPreviewed && distributionResult.length > 0" class="preview-section">
+  <div class="preview-toolbar">
+    <div>
+      <div class="section-title" style="margin: 0;">Class Division Preview</div>
+      <p class="preview-subtitle">
+        Review each class below (you can also move individual students between classes) and click <strong>Confirm &amp; Assign Classes</strong> to enroll everyone.
+      </p>
+    </div>
+    <div class="preview-actions">
+      <button class="map-toggle-btn" (click)="toggleMap()">
+        {{ showMap ? 'Hide Map' : 'Show on Map' }}
+      </button>
+      <button class="confirm-btn" (click)="confirmDistribution()" [disabled]="isAssigning">
+        {{ isAssigning ? 'Assigning Classes...' : 'Confirm & Assign All Classes' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- LEAFLET MAP FOR K-MEANS / GEO DISTRIBUTION -->
+  <div *ngIf="showMap" class="map-card">
+    <div class="map-legend">
+      <span class="legend-title">Class Clusters:</span>
+      <span *ngFor="let cls of distributionResult; let i = index" class="legend-item">
+        <span class="legend-dot" [style.background]="getClusterColor(i)"></span>
+        {{ cls.name }} ({{ cls.stats.total }} | Avg {{ cls.stats.avg }})
+      </span>
+    </div>
+    <div id="distributionMap" class="distribution-map"></div>
+  </div>
+
+  <div class="classes-grid">
+    <div
+      class="class-card"
+      *ngFor="let cls of distributionResult; let i = index"
+      [style.border-top-color]="getClusterColor(i)"
+    >
+      <div class="class-header">
+        <h3>
+          <span class="class-color-dot" [style.background]="getClusterColor(i)"></span>
+          {{ cls.name }}
+        </h3>
+        <span class="badge">{{ cls.stats.total }} Students</span>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><strong>Avg:</strong> {{ cls.stats.avg }}</div>
+        <div class="stat"><strong>M:</strong> {{ cls.stats.males }}</div>
+        <div class="stat"><strong>F:</strong> {{ cls.stats.females }}</div>
+      </div>
+
+      <div class="student-list">
+        <div class="student-item" *ngFor="let student of cls.students">
+          <div class="student-meta">
+            <span class="name">{{ student.name }}</span>
+            <span class="sub-meta">
+              {{ student.gender === 'MALE' ? 'M' : student.gender === 'FEMALE' ? 'F' : '?' }}
+              <span *ngIf="student.city"> · {{ student.city }}</span>
+            </span>
+          </div>
+          <div class="student-right">
+            <span class="avg">{{ student.average | number:'1.1-2' }}</span>
+            <select
+              class="move-select"
+              [ngModel]="cls.classroomId"
+              (ngModelChange)="moveStudentToClass(student, cls.classroomId, $event)"
+              title="Move student to another class"
+            >
+              <option *ngFor="let target of distributionResult" [value]="target.classroomId">
+                {{ target.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. THE LIST OF UNASSIGNED STUDENTS -->
+<div class="table-container" *ngIf="!isLoading && filteredStudents.length > 0" style="margin-top: 25px;">
+  <div class="table-header-bar">
+    <div class="section-title" style="margin: 0;">Available Unassigned Students ({{ filteredStudents.length }})</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Student Number</th>
+        <th>Name</th>
+        <th>Gender</th>
+        <th>City</th>
+        <th>Previous Average</th>
+        <th>GPS</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let student of filteredStudents">
+        <td>{{ student.studentNumber }}</td>
+        <td>{{ student.membership.user.profile.firstName }} {{ student.membership.user.profile.lastName }}</td>
+        <td>{{ student.membership.user.profile.gender || 'N/A' }}</td>
+        <td>{{ student.application?.city || 'N/A' }}</td>
+        <td><strong>{{ getStudentAverage(student) }}</strong></td>
+        <td>
+          <span class="gps-badge" [class.gps-ok]="hasGps(student)">
+            {{ hasGps(student) ? 'Mapped' : 'No GPS' }}
+          </span>
+        </td>
+        <td>
+          <button class="enroll-btn" (click)="openEnrollModal(student)">Assign Manually</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div *ngIf="!isLoading && filteredStudents.length === 0" class="empty-state">
+  No unassigned students found. (Approve pending applications in the Admissions tab first.)
+</div>
+
+<!-- The Enroll Modal -->
+<app-enroll-modal
+  *ngIf="studentToEnroll"
+  [application]="studentToEnroll"
+  (close)="studentToEnroll = null"
+  (enrolled)="onEnrollmentSuccess()">
+</app-enroll-modal>

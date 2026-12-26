@@ -1,0 +1,296 @@
+<!-- EMBEDDED LEFT-PANEL CLASS CHAT (Teacher Class View) -->
+<div *ngIf="mode === 'embedded'" class="embedded-chat">
+  <div class="embedded-header">
+    <div>
+      <h4>{{ title }}</h4>
+      <span class="sub-label">Live classroom discussion</span>
+    </div>
+    <span class="live-dot" title="Auto-refreshing every 5s">Live</span>
+  </div>
+
+  <div class="messages-scroll embedded-scroll">
+    <div *ngIf="isLoading" class="chat-empty">Loading chat...</div>
+    <div *ngIf="!isLoading && messages.length === 0" class="chat-empty">
+      No messages yet. Start the conversation with this class!
+    </div>
+
+    <div
+      *ngFor="let msg of messages"
+      class="msg-bubble"
+      [class.mine]="msg.senderUserId === currentUserId"
+      [class.system]="msg.messageType === 'SYSTEM'"
+    >
+      <div class="msg-meta" *ngIf="msg.messageType !== 'SYSTEM'">
+        <span class="sender">{{ msg.senderName || 'User' }}</span>
+        <span class="role-tag" [ngClass]="(msg.senderRole || '').toLowerCase()">{{ msg.senderRole }}</span>
+        <span class="time">{{ msg.createdAt | date:'shortTime' }}</span>
+      </div>
+      <div class="msg-text">{{ msg.content }}</div>
+    </div>
+  </div>
+
+  <form class="chat-composer" (ngSubmit)="sendMessage()">
+    <input
+      type="text"
+      [(ngModel)]="newMessage"
+      name="embeddedMsg"
+      placeholder="Message the class..."
+      [disabled]="isSending"
+    />
+    <button type="submit" [disabled]="!newMessage.trim() || isSending">Send</button>
+  </form>
+</div>
+
+<!-- FULL COMMUNICATIONS HUB (Admin / Student / Teacher Hub) -->
+<div *ngIf="mode === 'full'" class="full-chat-shell">
+  <div class="channels-sidebar">
+    <div class="channels-top">
+      <div class="mode-switch">
+        <button
+          [class.active]="activeSection === 'chat'"
+          (click)="activeSection = 'chat'"
+        >
+          Chats
+        </button>
+        <button
+          [class.active]="activeSection === 'announcements'"
+          (click)="activeSection = 'announcements'"
+        >
+          Notices ({{ announcements.length }})
+        </button>
+      </div>
+
+      <input
+        type="text"
+        class="channel-search"
+        [(ngModel)]="searchQuery"
+        placeholder="Search channels..."
+      />
+
+      <div class="hub-actions">
+        <button class="btn-mini primary" (click)="openNewDirectModal()">+ Direct Message</button>
+        <button
+          *ngIf="allowAnnouncements"
+          class="btn-mini accent"
+          (click)="showAnnouncementModal = true"
+        >
+          + Announce
+        </button>
+      </div>
+    </div>
+
+    <div class="channels-list">
+      <div class="channel-group" *ngIf="getFilteredConversations('SCHOOL').length > 0">
+        <div class="group-title">School Channels</div>
+        <button
+          *ngFor="let c of getFilteredConversations('SCHOOL')"
+          class="channel-item"
+          [class.active]="activeConversation?.id === c.id && activeSection === 'chat'"
+          (click)="selectConversation(c)"
+        >
+          <span class="ch-icon">#</span>
+          <div class="ch-info">
+            <span class="ch-name">{{ c.title }}</span>
+            <span class="ch-last" *ngIf="c.lastMessage">{{ c.lastMessage.content }}</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="channel-group" *ngIf="getFilteredConversations('CLASS').length > 0">
+        <div class="group-title">Class Groups</div>
+        <button
+          *ngFor="let c of getFilteredConversations('CLASS')"
+          class="channel-item"
+          [class.active]="activeConversation?.id === c.id && activeSection === 'chat'"
+          (click)="selectConversation(c)"
+        >
+          <span class="ch-icon">C</span>
+          <div class="ch-info">
+            <span class="ch-name">{{ c.title }}</span>
+            <span class="ch-last" *ngIf="c.lastMessage">{{ c.lastMessage.content }}</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="channel-group" *ngIf="getFilteredConversations('DEPARTMENT').length > 0">
+        <div class="group-title">Departments</div>
+        <button
+          *ngFor="let c of getFilteredConversations('DEPARTMENT')"
+          class="channel-item"
+          [class.active]="activeConversation?.id === c.id && activeSection === 'chat'"
+          (click)="selectConversation(c)"
+        >
+          <span class="ch-icon">D</span>
+          <div class="ch-info">
+            <span class="ch-name">{{ c.title }}</span>
+            <span class="ch-last" *ngIf="c.lastMessage">{{ c.lastMessage.content }}</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="channel-group" *ngIf="getFilteredConversations('DIRECT').length > 0">
+        <div class="group-title">Direct Messages</div>
+        <button
+          *ngFor="let c of getFilteredConversations('DIRECT')"
+          class="channel-item"
+          [class.active]="activeConversation?.id === c.id && activeSection === 'chat'"
+          (click)="selectConversation(c)"
+        >
+          <span class="ch-icon">@</span>
+          <div class="ch-info">
+            <span class="ch-name">{{ c.title }}</span>
+            <span class="ch-last" *ngIf="c.lastMessage">{{ c.lastMessage.content }}</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANE: CHAT MESSAGES OR ANNOUNCEMENTS -->
+  <div class="chat-main" *ngIf="activeSection === 'chat'">
+    <div class="chat-main-header" *ngIf="activeConversation">
+      <div>
+        <h3>{{ activeConversation.title }}</h3>
+        <span class="sub-label">
+          {{ activeConversation.category === 'CLASS' ? 'Classroom group channel' : activeConversation.category === 'DEPARTMENT' ? 'Department channel' : activeConversation.category === 'DIRECT' ? 'Direct conversation' : 'School channel' }}
+        </span>
+      </div>
+      <span class="live-dot">Live</span>
+    </div>
+
+    <div *ngIf="annFeedback" class="ann-toast">{{ annFeedback }}</div>
+
+    <div class="messages-scroll">
+      <div *ngIf="!activeConversation" class="chat-empty">Select a conversation on the left.</div>
+      <div *ngIf="activeConversation && messages.length === 0" class="chat-empty">
+        No messages in this channel yet. Say hello!
+      </div>
+
+      <div
+        *ngFor="let msg of messages"
+        class="msg-bubble"
+        [class.mine]="msg.senderUserId === currentUserId"
+        [class.system]="msg.messageType === 'SYSTEM'"
+      >
+        <div class="msg-meta" *ngIf="msg.messageType !== 'SYSTEM'">
+          <span class="sender">{{ msg.senderName || 'User' }}</span>
+          <span class="role-tag" [ngClass]="(msg.senderRole || '').toLowerCase()">{{ msg.senderRole }}</span>
+          <span class="time">{{ msg.createdAt | date:'short' }}</span>
+        </div>
+        <div class="msg-text">{{ msg.content }}</div>
+      </div>
+    </div>
+
+    <form class="chat-composer" *ngIf="activeConversation" (ngSubmit)="sendMessage()">
+      <input
+        type="text"
+        [(ngModel)]="newMessage"
+        name="fullMsg"
+        placeholder="Write a message..."
+        [disabled]="isSending"
+      />
+      <button type="submit" [disabled]="!newMessage.trim() || isSending">Send</button>
+    </form>
+  </div>
+
+  <div class="chat-main announcements-pane" *ngIf="activeSection === 'announcements'">
+    <div class="chat-main-header">
+      <div>
+        <h3>School Announcements</h3>
+        <span class="sub-label">Official notices from administration &amp; teachers</span>
+      </div>
+      <button
+        *ngIf="allowAnnouncements"
+        class="btn-mini accent"
+        (click)="showAnnouncementModal = true"
+      >
+        + New Announcement
+      </button>
+    </div>
+
+    <div class="announcements-list">
+      <div *ngIf="announcements.length === 0" class="chat-empty">No announcements yet.</div>
+      <div class="ann-card" *ngFor="let ann of announcements">
+        <div class="ann-head">
+          <span class="ann-target" [ngClass]="ann.target.toLowerCase()">
+            {{ ann.target === 'CLASS' ? 'Class ' + ann.classroomName : ann.target === 'TEACHERS' ? 'All Teachers' : 'All School' }}
+          </span>
+          <span class="ann-date">{{ ann.publishedAt | date:'medium' }}</span>
+        </div>
+        <h4>{{ ann.title }}</h4>
+        <p>{{ ann.content }}</p>
+        <div class="ann-author">Posted by {{ ann.authorName }} ({{ ann.authorRole }})</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DIRECT MESSAGE MODAL -->
+<div class="modal-backdrop" *ngIf="showNewDirectModal" (click)="showNewDirectModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Start Direct Conversation</h3>
+      <button class="close-x" (click)="showNewDirectModal = false">×</button>
+    </div>
+    <input
+      type="text"
+      class="channel-search"
+      [(ngModel)]="searchQuery"
+      placeholder="Filter people by name, role, class..."
+    />
+    <div class="contacts-list">
+      <div *ngFor="let c of getFilteredContacts()" class="contact-row" (click)="startDirect(c)">
+        <div>
+          <strong>{{ c.name }}</strong>
+          <small>{{ c.detail }}</small>
+        </div>
+        <span class="role-tag" [ngClass]="c.role.toLowerCase()">{{ c.role }}</span>
+      </div>
+      <div *ngIf="getFilteredContacts().length === 0" class="chat-empty">No matching contacts.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENT MODAL -->
+<div class="modal-backdrop" *ngIf="showAnnouncementModal" (click)="showAnnouncementModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Publish Announcement</h3>
+      <button class="close-x" (click)="showAnnouncementModal = false">×</button>
+    </div>
+    <div class="ann-form">
+      <label>Target Audience</label>
+      <select [(ngModel)]="annTarget">
+        <option value="ALL">All School (Teachers &amp; Students)</option>
+        <option value="TEACHERS">Teachers Only</option>
+        <option value="CLASS">Specific Classroom</option>
+      </select>
+
+      <div *ngIf="annTarget === 'CLASS'">
+        <label>Classroom</label>
+        <select [(ngModel)]="annClassroomId">
+          <option *ngFor="let cls of classrooms" [value]="cls.id">
+            {{ cls.name }} ({{ cls.level?.name }})
+          </option>
+        </select>
+      </div>
+
+      <label>Title</label>
+      <input type="text" [(ngModel)]="annTitle" placeholder="Announcement title..." />
+
+      <label>Message</label>
+      <textarea rows="4" [(ngModel)]="annContent" placeholder="Write announcement details..."></textarea>
+
+      <div class="modal-foot">
+        <button class="btn-mini" (click)="showAnnouncementModal = false">Cancel</button>
+        <button
+          class="btn-mini primary"
+          (click)="publishAnnouncement()"
+          [disabled]="annSaving || !annTitle.trim() || !annContent.trim()"
+        >
+          {{ annSaving ? 'Publishing...' : 'Publish' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

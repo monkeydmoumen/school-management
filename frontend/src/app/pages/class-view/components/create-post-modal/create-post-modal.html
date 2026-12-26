@@ -1,0 +1,48 @@
+<div class="modal-overlay">
+  <div class="modal-content">
+    <h2>Create a New Post</h2>
+    <form (ngSubmit)="onSubmit()">
+      
+      <div class="form-group">
+        <label>Type</label>
+        <select [(ngModel)]="postData.type" name="type" (change)="postData.dueAt = ''">
+          <option *ngFor="let type of activityTypes" [value]="type">{{ type }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" [(ngModel)]="postData.title" name="title" required>
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <textarea [(ngModel)]="postData.description" name="description" rows="3"></textarea>
+      </div>
+
+      <!-- Due Date & Max Score ONLY for non-Courses -->
+      <div class="form-group" *ngIf="postData.type !== 'COURSE'">
+        <label>Due Date (Optional)</label>
+        <input type="date" [(ngModel)]="postData.dueAt" name="dueAt">
+      </div>
+
+      <div class="form-group" *ngIf="postData.type !== 'COURSE'">
+        <label>Max Score (Points)</label>
+        <input type="number" [(ngModel)]="postData.maxScore" name="maxScore" min="1" max="100" step="1">
+      </div>
+
+      <!-- File Upload -->
+      <div class="form-group">
+        <label>Attachment (PDF, Image, etc.)</label>
+        <input type="file" (change)="onFileSelected($event)">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="cancel-btn" (click)="closeModal()">Cancel</button>
+        <button type="submit" class="submit-btn" [disabled]="isUploading">
+          {{ isUploading ? 'Uploading...' : 'Post' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

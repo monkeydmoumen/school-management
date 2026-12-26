@@ -1,0 +1,142 @@
+<app-student-topbar *ngIf="!isLoading" [userName]="studentName" [studentNumber]="studentNumber"></app-student-topbar>
+
+<div class="dashboard-container">
+  <div class="header-section" *ngIf="!isLoading">
+    <div>
+      <span class="class-badge" *ngIf="classroomName">{{ levelName }} · Class {{ classroomName }}</span>
+      <h2>Student Workspace</h2>
+      <p>Access your subjects, weighted grades, attendance record, and class/department/school chats.</p>
+    </div>
+
+    <div class="tab-pills">
+      <button [class.active]="activeTab === 'subjects'" (click)="activeTab = 'subjects'">
+        Subjects ({{ subjects.length }})
+      </button>
+      <button [class.active]="activeTab === 'grades'" (click)="activeTab = 'grades'">
+        Report Card
+      </button>
+      <button [class.active]="activeTab === 'attendance'" (click)="activeTab = 'attendance'">
+        Attendance
+      </button>
+      <button [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'">
+        Class &amp; School Chat
+      </button>
+    </div>
+  </div>
+
+  <!-- TEACHER ABSENCE ALERTS -->
+  <div class="teacher-absence-banner" *ngIf="!isLoading && teacherAbsences.length > 0">
+    <strong>Teacher Absence Notice:</strong>
+    <div class="ab-list">
+      <span class="ab-item" *ngFor="let ab of teacherAbsences">
+        {{ ab.teacherName }} ({{ ab.departmentName }}) — <b>{{ ab.status }}</b> on {{ ab.date | date:'mediumDate' }}<span *ngIf="ab.endDate"> → {{ ab.endDate | date:'mediumDate' }}</span>
+        <span *ngIf="ab.reason"> · {{ ab.reason }}</span>
+      </span>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">Loading your dashboard...</div>
+
+  <!-- TAB 1: SUBJECTS -->
+  <div *ngIf="!isLoading && activeTab === 'subjects'">
+    <div class="mini-stats" *ngIf="classroomName">
+      <div class="stat-pill">General Avg: <strong>{{ reportCard?.generalAverage || '0.00' }} / 20</strong></div>
+      <div class="stat-pill good">Present: <strong>{{ attendanceSummary.present }}</strong></div>
+      <div class="stat-pill bad">Absent: <strong>{{ attendanceSummary.absent }}</strong></div>
+      <div class="stat-pill warn">Late: <strong>{{ attendanceSummary.late }}</strong></div>
+    </div>
+
+    <div class="subject-grid" *ngIf="subjects.length > 0">
+      <app-subject-card *ngFor="let sub of subjects" [subject]="sub"></app-subject-card>
+    </div>
+
+    <div *ngIf="subjects.length === 0" class="empty-card">
+      You are not enrolled in a classroom or no subjects are assigned yet.
+    </div>
+  </div>
+
+  <!-- TAB 2: REPORT CARD -->
+  <div *ngIf="!isLoading && activeTab === 'grades'" class="panel">
+    <div class="report-head">
+      <div>
+        <h3>Weighted Report Card</h3>
+        <p>Calculated using per-level subject coefficients ({{ levelName || 'Current Level' }}).</p>
+      </div>
+      <div class="avg-box">
+        <span>General Average</span>
+        <strong>{{ reportCard?.generalAverage || '0.00' }} / 20</strong>
+      </div>
+    </div>
+
+    <div *ngIf="getReportCardEntries().length === 0" class="empty-note">
+      No graded exercises, homework, or exams yet.
+    </div>
+
+    <table *ngIf="getReportCardEntries().length > 0" class="clean-table">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Level Coef</th>
+          <th>Graded Work</th>
+          <th>Subject Avg (/20)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let entry of getReportCardEntries()">
+          <td>
+            <strong>{{ entry.name }}</strong>
+            <div class="code-sub">{{ entry.data.subjectCode }}</div>
+          </td>
+          <td><span class="coef-pill">×{{ entry.data.coeff }}</span></td>
+          <td>
+            <div class="grade-items">
+              <span *ngFor="let it of entry.data.items" class="g-chip">
+                {{ it.type }}: {{ it.title }} ({{ it.score }}/{{ it.maxScore }})
+              </span>
+            </div>
+          </td>
+          <td><strong>{{ entry.data.average }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TAB 3: ATTENDANCE -->
+  <div *ngIf="!isLoading && activeTab === 'attendance'" class="panel">
+    <h3>My Attendance Record</h3>
+    <div class="mini-stats" style="margin-top: 12px;">
+      <div class="stat-pill good">Present: <strong>{{ attendanceSummary.present }}</strong></div>
+      <div class="stat-pill bad">Absent: <strong>{{ attendanceSummary.absent }}</strong></div>
+      <div class="stat-pill warn">Late: <strong>{{ attendanceSummary.late }}</strong></div>
+      <div class="stat-pill">Excused: <strong>{{ attendanceSummary.excused }}</strong></div>
+    </div>
+
+    <div *ngIf="attendanceRecords.length === 0" class="empty-note">No attendance records logged yet.</div>
+
+    <table *ngIf="attendanceRecords.length > 0" class="clean-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Subject</th>
+          <th>Teacher</th>
+          <th>Status</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of attendanceRecords">
+          <td>{{ r.date | date:'mediumDate' }}</td>
+          <td><strong>{{ r.subjectName }}</strong></td>
+          <td>{{ r.teacherName }}</td>
+          <td><span class="status-pill" [ngClass]="r.status.toLowerCase()">{{ r.status }}</span></td>
+          <td>{{ r.notes || '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TAB 4: CLASS, DEPARTMENT & SCHOOL CHAT -->
+  <div *ngIf="!isLoading && activeTab === 'chat'">
+    <app-chat-panel mode="full" [classroomId]="classroomId"></app-chat-panel>
+  </div>
+</div>

@@ -1,0 +1,118 @@
+<div class="view-header">
+  <div>
+    <h2>School Overview</h2>
+    <p>Live pulse across academics, admissions, attendance, and staff.</p>
+  </div>
+  <div class="active-year-pill" *ngIf="overview?.activeAcademicYear">
+    Active Year: <strong>{{ overview.activeAcademicYear.name }}</strong>
+  </div>
+</div>
+
+<div *ngIf="isLoading" class="loading">Loading dashboard overview...</div>
+
+<div *ngIf="!isLoading && overview" class="kpi-grid">
+  <div class="kpi-card primary" (click)="goTo('students')">
+    <span class="kpi-label">Total Students</span>
+    <span class="kpi-val">{{ overview.totalStudents }}</span>
+    <span class="kpi-sub">{{ overview.unassignedStudents }} unassigned</span>
+  </div>
+  <div class="kpi-card teal" (click)="goTo('teachers')">
+    <span class="kpi-label">Teachers</span>
+    <span class="kpi-val">{{ overview.totalTeachers }}</span>
+    <span class="kpi-sub">{{ overview.activeTeacherAbsences }} absent today</span>
+  </div>
+  <div class="kpi-card indigo" (click)="goTo('classrooms')">
+    <span class="kpi-label">Classrooms</span>
+    <span class="kpi-val">{{ overview.totalClassrooms }}</span>
+    <span class="kpi-sub">Across {{ overview.totalLevels }} levels</span>
+  </div>
+  <div class="kpi-card amber" (click)="goTo('admissions')">
+    <span class="kpi-label">Pending Admissions</span>
+    <span class="kpi-val">{{ overview.pendingApplications }}</span>
+    <span class="kpi-sub">Review &amp; approve</span>
+  </div>
+  <div class="kpi-card rose" (click)="goTo('academics')">
+    <span class="kpi-label">Curriculum</span>
+    <span class="kpi-val">{{ overview.totalSubjects }}</span>
+    <span class="kpi-sub">{{ overview.totalDepartments }} departments</span>
+  </div>
+  <div class="kpi-card slate" (click)="goTo('chat')">
+    <span class="kpi-label">Today Student Absences</span>
+    <span class="kpi-val">{{ overview.todayStudentAbsences }}</span>
+    <span class="kpi-sub">Open School Chat →</span>
+  </div>
+</div>
+
+<div class="quick-actions" *ngIf="!isLoading">
+  <button (click)="goTo('students')">Manage Students &amp; Passwords</button>
+  <button (click)="goTo('teachers')">Assign Teachers &amp; Post Absences</button>
+  <button (click)="goTo('academics')">Configure Levels, Years &amp; Coeffs</button>
+  <button (click)="goTo('chat')">Broadcast Announcement</button>
+</div>
+
+<div class="two-col" *ngIf="!isLoading">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Recent Student Attendance</h3>
+      <div class="filters">
+        <select [(ngModel)]="filterClassroomId" (change)="loadAttendance()">
+          <option value="">All Classes</option>
+          <option *ngFor="let c of classrooms" [value]="c.id">{{ c.name }}</option>
+        </select>
+        <input type="date" [(ngModel)]="filterDate" (change)="loadAttendance()" />
+      </div>
+    </div>
+
+    <div *ngIf="attendanceLog.length === 0" class="empty-msg">
+      No student attendance records match this filter yet.
+    </div>
+
+    <table *ngIf="attendanceLog.length > 0" class="clean-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Student</th>
+          <th>Class / Subject</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of attendanceLog">
+          <td>{{ a.date | date:'mediumDate' }}</td>
+          <td>
+            <strong>{{ a.student?.membership?.user?.profile?.firstName }} {{ a.student?.membership?.user?.profile?.lastName }}</strong>
+          </td>
+          <td>{{ a.assignment?.classroom?.name }} · {{ a.assignment?.subject?.code }}</td>
+          <td>
+            <span class="status-pill" [ngClass]="a.status.toLowerCase()">{{ a.status }}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Teacher Absence Notices</h3>
+      <button class="link-btn" (click)="goTo('teachers')">Manage →</button>
+    </div>
+
+    <div *ngIf="teacherAbsences.length === 0" class="empty-msg">
+      No teacher absences recorded.
+    </div>
+
+    <div class="absence-list" *ngIf="teacherAbsences.length > 0">
+      <div class="absence-row" *ngFor="let ab of teacherAbsences">
+        <div>
+          <strong>
+            {{ ab.teacher?.membership?.user?.profile?.firstName }}
+            {{ ab.teacher?.membership?.user?.profile?.lastName }}
+          </strong>
+          <small>{{ ab.teacher?.department?.name || 'Staff' }} · {{ ab.date | date:'mediumDate' }}<span *ngIf="ab.endDate"> → {{ ab.endDate | date:'mediumDate' }}</span></small>
+          <p *ngIf="ab.reason" class="reason">{{ ab.reason }}</p>
+        </div>
+        <span class="status-pill" [ngClass]="ab.status.toLowerCase()">{{ ab.status }}</span>
+      </div>
+    </div>
+  </div>
+</div>

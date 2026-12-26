@@ -1,0 +1,33 @@
+<div class="login-shell">
+  <div class="login-brand">
+    <div class="brand-badge">EduPulse</div>
+    <h1>Modern School Management</h1>
+    <p>Unified academic workspace for administrators, teachers, and students — curriculum, smart class distribution, attendance, grading, and live communication.</p>
+    <div class="brand-highlights">
+      <div class="hl-item">Per-level coefficients &amp; report cards</div>
+      <div class="hl-item">Classrooms, attendance &amp; teacher absences</div>
+      <div class="hl-item">Live class, department &amp; school chat</div>
+    </div>
+  </div>
+
+  <div class="login-card">
+    <div class="card-head">
+      <h2>Welcome back</h2>
+      <p>Sign in with your school credentials</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="error-msg">{{ errorMessage }}</div>
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" [(ngModel)]="email" name="email" required placeholder="you@myschool.com">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" [(ngModel)]="password" name="password" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="login-btn">Sign In</button>
+    </form>
+  </div>
+</div>

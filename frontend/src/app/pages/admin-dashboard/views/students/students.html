@@ -1,0 +1,182 @@
+<div class="view-header">
+  <div>
+    <h2>Students Directory</h2>
+    <p>Inspect full student records, reset passwords, transfer classrooms, or bulk-import students.</p>
+  </div>
+  <button class="btn-primary" (click)="showBulkImport = true">+ Bulk Import Students</button>
+</div>
+
+<div *ngIf="resetResult" class="password-banner">
+  <div>
+    <strong>Temporary Password Generated</strong>
+    <span>Email: <code>{{ resetResult.email }}</code> · New Password: <code class="pw">{{ resetResult.newPassword }}</code></span>
+  </div>
+  <button class="close-btn" (click)="resetResult = null">Dismiss</button>
+</div>
+
+<div *ngIf="successMessage" class="alert-success">{{ successMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<div class="filters-bar">
+  <input
+    type="text"
+    [(ngModel)]="searchQuery"
+    (input)="applyFilters()"
+    placeholder="Search by name, email, or student ID..."
+  />
+  <select [(ngModel)]="filterLevelId" (change)="applyFilters()">
+    <option value="all">All Levels</option>
+    <option *ngFor="let lvl of levels" [value]="lvl.id">{{ lvl.name }}</option>
+  </select>
+  <select [(ngModel)]="filterClassroomId" (change)="applyFilters()">
+    <option value="all">All Classrooms</option>
+    <option value="unassigned">Unassigned Only</option>
+    <option *ngFor="let cls of classrooms" [value]="cls.id">{{ cls.name }} ({{ cls.level?.name }})</option>
+  </select>
+  <span class="count-tag">{{ filteredStudents.length }} student(s)</span>
+</div>
+
+<div *ngIf="isLoading" class="loading">Loading students...</div>
+
+<div class="table-wrap" *ngIf="!isLoading && filteredStudents.length > 0">
+  <table>
+    <thead>
+      <tr>
+        <th>Student ID</th>
+        <th>Full Name</th>
+        <th>Email</th>
+        <th>Level &amp; Class</th>
+        <th>Prev. Avg</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of filteredStudents" (click)="viewStudent(s)" class="clickable">
+        <td><span class="mono-tag">{{ s.studentNumber }}</span></td>
+        <td>
+          <strong>{{ s.membership?.user?.profile?.firstName }} {{ s.membership?.user?.profile?.lastName }}</strong>
+        </td>
+        <td>{{ s.membership?.user?.email }}</td>
+        <td>
+          <span class="lvl-pill">{{ s.level?.name || s.enrollments?.[0]?.classroom?.level?.name || '—' }}</span>
+          <span class="cls-pill" *ngIf="s.enrollments?.length">{{ s.enrollments[0].classroom?.name }}</span>
+          <span class="unassigned-pill" *ngIf="!s.enrollments?.length">Unassigned</span>
+        </td>
+        <td>{{ s.application?.previousYearAverage ?? '—' }}</td>
+        <td class="actions-cell">
+          <button class="btn-sm info" (click)="$event.stopPropagation(); viewStudent(s)">Info</button>
+          <button class="btn-sm enroll" (click)="openEnroll(s, $event)">Assign Class</button>
+          <button class="btn-sm warn" (click)="resetPassword(s, $event)">Reset Password</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div *ngIf="!isLoading && filteredStudents.length === 0" class="empty-state">
+  No students match your search criteria.
+</div>
+
+<!-- STUDENT FULL INFO MODAL -->
+<div class="modal-backdrop" *ngIf="selectedStudent" (click)="selectedStudent = null">
+  <div class="modal-card wide" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <h3>
+          {{ selectedStudent.membership?.user?.profile?.firstName }}
+          {{ selectedStudent.membership?.user?.profile?.lastName }}
+        </h3>
+        <span class="mono-tag">{{ selectedStudent.studentNumber }}</span>
+        <span style="margin-left:8px; color: var(--text-muted); font-size: 13px;">{{ selectedStudent.membership?.user?.email }}</span>
+      </div>
+      <button class="close-x" (click)="selectedStudent = null">×</button>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box">
+        <h4>Personal &amp; Location</h4>
+        <p><strong>Gender:</strong> {{ selectedStudent.membership?.user?.profile?.gender || 'N/A' }}</p>
+        <p><strong>DOB:</strong> {{ selectedStudent.membership?.user?.profile?.dateOfBirth ? (selectedStudent.membership?.user?.profile?.dateOfBirth | date:'mediumDate') : 'N/A' }}</p>
+        <p><strong>Address:</strong> {{ selectedStudent.membership?.user?.profile?.addressLine1 || selectedStudent.application?.address || 'N/A' }}</p>
+        <p><strong>City:</strong> {{ selectedStudent.membership?.user?.profile?.city || selectedStudent.application?.city || 'N/A' }}</p>
+        <p><strong>GPS:</strong> {{ selectedStudent.latitude ? (selectedStudent.latitude.toFixed(4) + ', ' + selectedStudent.longitude.toFixed(4)) : 'N/A' }}</p>
+      </div>
+
+      <div class="info-box">
+        <h4>Parents &amp; Emergency</h4>
+        <p><strong>Father:</strong> {{ selectedStudent.application?.fatherName || 'N/A' }} ({{ selectedStudent.application?.fatherPhone || '—' }})</p>
+        <p><strong>Father Email:</strong> {{ selectedStudent.application?.fatherEmail || 'N/A' }}</p>
+        <p><strong>Mother:</strong> {{ selectedStudent.application?.motherName || 'N/A' }} ({{ selectedStudent.application?.motherPhone || '—' }})</p>
+        <p><strong>Allergies:</strong> {{ selectedStudent.application?.allergies || 'None' }}</p>
+        <p><strong>Medical:</strong> {{ selectedStudent.application?.medicalConditions || 'None' }}</p>
+      </div>
+
+      <div class="info-box">
+        <h4>Academic &amp; Attendance</h4>
+        <p><strong>Level:</strong> {{ selectedStudent.level?.name || 'N/A' }}</p>
+        <p><strong>Classroom:</strong> {{ selectedStudent.enrollments?.[0]?.classroom?.name || 'Unassigned' }}</p>
+        <p><strong>Previous School:</strong> {{ selectedStudent.application?.previousSchoolName || 'N/A' }}</p>
+        <p><strong>Previous Average:</strong> {{ selectedStudent.application?.previousYearAverage ?? 'N/A' }}</p>
+        <div class="att-chips" *ngIf="getAttendanceCounts(selectedStudent) as att">
+          <span class="att p">Present: {{ att.PRESENT }}</span>
+          <span class="att a">Absent: {{ att.ABSENT }}</span>
+          <span class="att l">Late: {{ att.LATE }}</span>
+          <span class="att e">Excused: {{ att.EXCUSED }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn-sm enroll" (click)="openEnroll(selectedStudent)">Assign / Change Classroom</button>
+      <button class="btn-sm warn" (click)="resetPassword(selectedStudent)">Reset Password</button>
+      <button class="btn-sm" (click)="selectedStudent = null">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSIGN / TRANSFER CLASSROOM MODAL -->
+<div class="modal-backdrop" *ngIf="enrollTargetStudent" (click)="enrollTargetStudent = null">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Assign Classroom</h3>
+      <button class="close-x" (click)="enrollTargetStudent = null">×</button>
+    </div>
+    <p class="sub">
+      Student: <strong>{{ enrollTargetStudent.membership?.user?.profile?.firstName }} {{ enrollTargetStudent.membership?.user?.profile?.lastName }}</strong>
+    </p>
+    <label>Academic Year</label>
+    <select [(ngModel)]="enrollYearId">
+      <option *ngFor="let y of academicYears" [value]="y.id">{{ y.name }} ({{ y.status }})</option>
+    </select>
+    <label>Classroom</label>
+    <select [(ngModel)]="enrollClassroomId">
+      <option *ngFor="let c of classrooms" [value]="c.id">{{ c.name }} — {{ c.level?.name }}</option>
+    </select>
+    <div class="modal-foot">
+      <button class="btn-sm" (click)="enrollTargetStudent = null">Cancel</button>
+      <button class="btn-primary" (click)="saveEnrollment()" [disabled]="isSaving">Save Assignment</button>
+    </div>
+  </div>
+</div>
+
+<!-- BULK IMPORT MODAL -->
+<div class="modal-backdrop" *ngIf="showBulkImport" (click)="showBulkImport = false">
+  <div class="modal-card wide" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Bulk Import Students (JSON)</h3>
+      <button class="close-x" (click)="showBulkImport = false">×</button>
+    </div>
+    <label>Academic Year</label>
+    <select [(ngModel)]="bulkYearId">
+      <option *ngFor="let y of academicYears" [value]="y.id">{{ y.name }}</option>
+    </select>
+    <label>Students JSON Array</label>
+    <textarea rows="8" [(ngModel)]="bulkJsonText"></textarea>
+    <div class="modal-foot">
+      <button class="btn-sm" (click)="showBulkImport = false">Cancel</button>
+      <button class="btn-primary" (click)="submitBulkImport()" [disabled]="isSaving">
+        {{ isSaving ? 'Importing...' : 'Run Bulk Import' }}
+      </button>
+    </div>
+  </div>
+</div>

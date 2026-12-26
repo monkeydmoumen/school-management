@@ -1,0 +1,289 @@
+<div class="view-header">
+  <div>
+    <h2>Levels, Academic Years &amp; Curriculum</h2>
+    <p>Manage academic years, levels, departments, subjects, and per-level subject coefficients.</p>
+  </div>
+  <div class="action-buttons">
+    <button class="btn-outline" (click)="showYearForm = !showYearForm">+ New Academic Year</button>
+    <button class="btn-outline" (click)="showLevelForm = !showLevelForm">+ New Level</button>
+    <button class="btn-outline" (click)="showDepartmentForm = !showDepartmentForm">+ New Department</button>
+    <button class="btn-primary" (click)="showSubjectForm = !showSubjectForm">+ New Subject</button>
+  </div>
+</div>
+
+<!-- SUMMARY STATS -->
+<div class="summary-strip" *ngIf="!isLoading">
+  <div class="summary-card">
+    <span class="num">{{ levels.length }}</span>
+    <span class="lbl">Levels</span>
+  </div>
+  <div class="summary-card">
+    <span class="num">{{ departments.length }}</span>
+    <span class="lbl">Departments</span>
+  </div>
+  <div class="summary-card">
+    <span class="num">{{ getTotalSubjectsCount() }}</span>
+    <span class="lbl">Subjects</span>
+  </div>
+  <div class="summary-card">
+    <span class="num">{{ getTotalTeachersCount() }}</span>
+    <span class="lbl">Teachers</span>
+  </div>
+</div>
+
+<div *ngIf="successMessage" class="alert-success">{{ successMessage }}</div>
+<div *ngIf="errorMessage" class="alert-error">{{ errorMessage }}</div>
+
+<!-- CREATION FORMS -->
+<div *ngIf="showYearForm" class="form-card">
+  <h4>Create New Academic Year</h4>
+  <div class="form-row">
+    <input type="text" [(ngModel)]="newYearName" placeholder="Name (e.g. 2027-2028)" />
+    <input type="date" [(ngModel)]="newYearStart" title="Start Date" />
+    <input type="date" [(ngModel)]="newYearEnd" title="End Date" />
+    <select [(ngModel)]="newYearStatus">
+      <option value="ACTIVE">ACTIVE</option>
+      <option value="UPCOMING">UPCOMING</option>
+    </select>
+    <button class="btn-primary" (click)="createAcademicYear()" [disabled]="isSubmitting || !newYearName.trim() || !newYearStart || !newYearEnd">Save Year</button>
+    <button class="btn-cancel" (click)="showYearForm = false">Cancel</button>
+  </div>
+</div>
+
+<div *ngIf="showLevelForm" class="form-card">
+  <h4>Create New Level</h4>
+  <div class="form-row">
+    <input type="text" [(ngModel)]="newLevelName" placeholder="Level Name (e.g. 7th Year)" />
+    <input type="number" [(ngModel)]="newLevelOrder" placeholder="Order (e.g. 7)" min="1" />
+    <button class="btn-primary" (click)="createLevel()" [disabled]="isSubmitting || !newLevelName.trim() || !newLevelOrder">Save Level</button>
+    <button class="btn-cancel" (click)="showLevelForm = false">Cancel</button>
+  </div>
+</div>
+
+<div *ngIf="showDepartmentForm" class="form-card">
+  <h4>Create New Department</h4>
+  <div class="form-row">
+    <input type="text" [(ngModel)]="newDepartmentName" placeholder="Department Name (e.g. Computer Science)" />
+    <input type="text" [(ngModel)]="newDepartmentDescription" placeholder="Description (optional)" />
+    <button class="btn-primary" (click)="createDepartment()" [disabled]="isSubmitting || !newDepartmentName.trim()">Save Department</button>
+    <button class="btn-cancel" (click)="showDepartmentForm = false">Cancel</button>
+  </div>
+</div>
+
+<div *ngIf="showSubjectForm" class="form-card">
+  <h4>Create New Subject</h4>
+  <div class="form-row">
+    <select [(ngModel)]="newSubjectDeptId">
+      <option *ngFor="let dept of departments" [value]="dept.id">{{ dept.name }}</option>
+    </select>
+    <input type="text" [(ngModel)]="newSubjectCode" placeholder="Code (e.g. INFO101)" />
+    <input type="text" [(ngModel)]="newSubjectName" placeholder="Subject Name" />
+    <input type="number" [(ngModel)]="newSubjectCoeff" placeholder="Coeff" step="0.5" min="0.5" style="max-width: 90px;" />
+    <button class="btn-primary" (click)="createSubject()" [disabled]="isSubmitting || !newSubjectCode.trim() || !newSubjectName.trim()">Save Subject</button>
+    <button class="btn-cancel" (click)="showSubjectForm = false">Cancel</button>
+  </div>
+</div>
+
+<div *ngIf="isLoading" class="loading">Loading curriculum structure...</div>
+
+<!-- ACADEMIC YEARS STRIP -->
+<div *ngIf="!isLoading && academicYears.length > 0" class="panel" style="margin-bottom: 18px;">
+  <div class="panel-header" style="margin-bottom: 10px;">
+    <div>
+      <h3>Academic Years ({{ academicYears.length }})</h3>
+      <p>Track school years and switch the active year.</p>
+    </div>
+  </div>
+  <div class="level-tabs" style="margin-bottom: 0;">
+    <div *ngFor="let yr of academicYears" class="level-tab" [class.active]="yr.status === 'ACTIVE'" style="cursor: default;">
+      <span class="lvl-name">{{ yr.name }} · {{ yr.status }}</span>
+      <span class="lvl-meta">
+        {{ yr.startDate | date:'mediumDate' }} → {{ yr.endDate | date:'mediumDate' }}
+        <button *ngIf="yr.status !== 'ACTIVE'" class="link-btn" style="margin-left: 8px;" (click)="activateAcademicYear(yr)">Set Active</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- 1. LEVEL CURRICULUM VISUALIZER -->
+<div *ngIf="!isLoading && levels.length > 0" class="panel">
+  <div class="panel-header">
+    <div>
+      <h3>Level Curriculum Explorer</h3>
+      <p>Select a level to see every subject students study, grouped by department.</p>
+    </div>
+    <button
+      *ngIf="selectedLevel"
+      class="btn-accent"
+      (click)="showAssignPanel = !showAssignPanel"
+    >
+      {{ showAssignPanel ? 'Close Assign Panel' : '+ Assign Subjects to ' + selectedLevel.name }}
+    </button>
+  </div>
+
+  <!-- LEVEL TABS -->
+  <div class="level-tabs">
+    <button
+      *ngFor="let lvl of levels"
+      class="level-tab"
+      [class.active]="selectedLevel?.id === lvl.id"
+      (click)="selectLevel(lvl)"
+    >
+      <span class="lvl-name">{{ lvl.name }}</span>
+      <span class="lvl-meta">
+        {{ lvl.levelSubjects?.length || 0 }} subj · {{ lvl._count?.classrooms || 0 }} classes
+      </span>
+    </button>
+  </div>
+
+  <!-- ASSIGN SUBJECTS DRAWER -->
+  <div *ngIf="showAssignPanel && selectedLevel" class="assign-drawer">
+    <div class="drawer-top">
+      <strong>Select subjects to add to {{ selectedLevel.name }}:</strong>
+      <button
+        class="btn-primary"
+        (click)="assignSelectedSubjects()"
+        [disabled]="selectedSubjectIds.size === 0 || isSubmitting"
+      >
+        Assign Selected ({{ selectedSubjectIds.size }})
+      </button>
+    </div>
+
+    <div class="assign-dept-grid">
+      <div class="assign-dept-box" *ngFor="let dept of departments">
+        <div class="assign-dept-head">
+          <span>{{ dept.name }}</span>
+          <button class="link-btn" (click)="selectAllInDepartment(dept)">Toggle All</button>
+        </div>
+        <label
+          *ngFor="let subj of dept.subjects"
+          class="subj-check"
+          [class.already]="isSubjectAssignedToSelectedLevel(subj.id)"
+        >
+          <input
+            type="checkbox"
+            [disabled]="isSubjectAssignedToSelectedLevel(subj.id)"
+            [checked]="isSubjectAssignedToSelectedLevel(subj.id) || selectedSubjectIds.has(subj.id)"
+            (change)="toggleSubjectSelection(subj.id)"
+          />
+          <span>{{ subj.name }} <small>({{ subj.code }})</small></span>
+          <span *ngIf="isSubjectAssignedToSelectedLevel(subj.id)" class="assigned-tag">Assigned</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISUAL GROUPED SUBJECTS FOR SELECTED LEVEL -->
+  <div *ngIf="selectedLevel" class="curriculum-body">
+    <div class="curriculum-summary">
+      <strong>{{ selectedLevel.name }}</strong>
+      <span>{{ selectedLevel.levelSubjects?.length || 0 }} Subject(s) across {{ getGroupedLevelSubjects().length }} Department(s)</span>
+      <span>{{ selectedLevel._count?.classrooms || 0 }} Classroom(s) · {{ selectedLevel._count?.students || 0 }} Student(s)</span>
+    </div>
+
+    <div *ngIf="getGroupedLevelSubjects().length === 0" class="empty-note">
+      No subjects assigned to {{ selectedLevel.name }} yet. Click "+ Assign Subjects" above to add them.
+    </div>
+
+    <div class="dept-groups-grid">
+      <div
+        class="dept-group-card"
+        *ngFor="let group of getGroupedLevelSubjects()"
+        [style.border-top-color]="group.color"
+      >
+        <div class="dept-group-head">
+          <h4>{{ group.department.name }}</h4>
+          <span class="count-pill">{{ group.items.length }}</span>
+        </div>
+        <div class="subject-chips">
+          <div class="subject-row" *ngFor="let item of group.items">
+            <div>
+              <span class="subj-code">{{ item.subject.code }}</span>
+              <span class="subj-name">{{ item.subject.name }}</span>
+            </div>
+            <div class="subj-actions">
+              <span class="lvl-meta" style="font-size:11px; color:#64748b;">Coef:</span>
+              <input
+                type="number"
+                class="coeff-input"
+                [value]="item.coefficient"
+                step="0.5"
+                min="0.5"
+                (change)="updateLevelSubjectCoefficient(item, $any($event.target).value)"
+                title="Per-level coefficient for {{ selectedLevel.name }}"
+              />
+              <button class="remove-btn" (click)="unassignSubject(item.subject)" title="Unassign from level">×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. DEPARTMENTS & SUBJECTS CATALOG -->
+<div *ngIf="!isLoading" class="panel" style="margin-top: 24px;">
+  <div class="panel-header">
+    <div>
+      <h3>Departments &amp; Subjects Catalog ({{ departments.length }})</h3>
+      <p>All school departments, their teachers, subjects, coefficients, and assigned levels.</p>
+    </div>
+  </div>
+
+  <div class="catalog-grid">
+    <div
+      class="catalog-card"
+      *ngFor="let dept of departments"
+      [style.border-left-color]="getDeptColor(dept.id)"
+    >
+      <div class="catalog-head">
+        <div>
+          <h4>{{ dept.name }}</h4>
+          <small *ngIf="dept.description">{{ dept.description }}</small>
+        </div>
+        <div class="catalog-badges">
+          <span class="pill-teal">{{ dept.subjects?.length || 0 }} Subjects</span>
+          <span class="pill-gray">{{ dept._count?.teachers || 0 }} Teachers</span>
+        </div>
+      </div>
+
+      <div *ngIf="!dept.subjects || dept.subjects.length === 0" class="empty-note">
+        No subjects in this department yet.
+      </div>
+
+      <table *ngIf="dept.subjects?.length > 0" class="mini-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Subject</th>
+            <th>Default Coef</th>
+            <th>Levels &amp; Coefs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let subj of dept.subjects">
+            <td><span class="subj-code">{{ subj.code }}</span></td>
+            <td>{{ subj.name }}</td>
+            <td>
+              <input
+                type="number"
+                class="coeff-input"
+                [value]="subj.coefficient"
+                step="0.5"
+                min="0.5"
+                (change)="updateCoefficient(subj, $any($event.target).value)"
+                title="Change default coefficient"
+              />
+            </td>
+            <td>
+              <div class="lvl-pills">
+                <span class="lvl-mini" *ngFor="let ls of subj.levelSubjects">L{{ ls.level?.order }} ×{{ ls.coefficient ?? subj.coefficient }}</span>
+                <span *ngIf="!subj.levelSubjects?.length" class="none-text">—</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

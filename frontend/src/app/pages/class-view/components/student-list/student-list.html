@@ -1,0 +1,12 @@
+<div class="student-panel">
+  <h3>Class Students ({{ students.length }})</h3>
+  <ul>
+    <li *ngFor="let student of students">
+      <div class="avatar">{{ student.fullName.charAt(0) }}</div>
+      <div class="info">
+        <p class="name">{{ student.fullName }}</p>
+        <p class="id">{{ student.studentNumber }}</p>
+      </div>
+    </li>
+  </ul>
+</div>

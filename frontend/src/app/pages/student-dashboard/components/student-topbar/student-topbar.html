@@ -1,0 +1,7 @@
+<div class="topbar">
+  <div class="logo">Student Portal</div>
+  <div class="user-info">
+    <span *ngIf="userName">{{ userName }} ({{ studentNumber }})</span>
+    <button (click)="logout()" class="logout-btn">Logout</button>
+  </div>
+</div>

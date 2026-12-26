@@ -1,0 +1,18 @@
+.class-container { padding: 30px; max-width: 900px; margin: 0 auto; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+.class-header { display: flex; align-items: center; gap: 20px; margin-bottom: 30px; }
+.back-btn { background: none; border: none; color: #0f766e; font-size: 16px; cursor: pointer; padding: 0; }
+h2 { margin: 0; color: #1e293b; }
+.post-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 15px; border-left: 4px solid #0f766e; }
+.post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.type-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+.type-badge.homework { background: #dcfce7; color: #166534; }
+.type-badge.exam { background: #fee2e2; color: #991b1b; }
+.type-badge.course { background: #e0f2fe; color: #075985; }
+.type-badge { background: #f1f5f9; color: #475569; }
+h3 { margin: 0; color: #1e293b; }
+.description { color: #475569; margin-bottom: 15px; }
+.submission-status { background: #f8fafc; padding: 10px; border-radius: 5px; border: 1px solid #e2e8f0; margin-bottom: 15px; }
+.submission-status p { margin: 5px 0; font-size: 14px; }
+.post-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 10px; font-size: 13px; }
+.submit-btn { background: #0f766e; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+.submit-btn:hover { background: #115e59; }

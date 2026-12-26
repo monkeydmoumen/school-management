@@ -1,0 +1,20 @@
+<app-admin-topbar></app-admin-topbar>
+<div class="layout">
+  <app-admin-sidebar [activeTab]="currentTab" (tabChanged)="onTabChange($event)"></app-admin-sidebar>
+  <main class="content">
+    <app-admin-overview *ngIf="currentTab === 'overview'" (navigateTab)="onTabChange($event)"></app-admin-overview>
+    <app-admissions *ngIf="currentTab === 'admissions'"></app-admissions>
+    <app-students *ngIf="currentTab === 'students'"></app-students>
+    <app-unassigned-students *ngIf="currentTab === 'unassigned'"></app-unassigned-students>
+    <app-teachers *ngIf="currentTab === 'teachers'"></app-teachers>
+    <app-classrooms *ngIf="currentTab === 'classrooms'"></app-classrooms>
+    <app-academics *ngIf="currentTab === 'academics'"></app-academics>
+    <div *ngIf="currentTab === 'chat'">
+      <div style="margin-bottom: 16px;">
+        <h2 style="margin: 0 0 4px;">School Chat &amp; Announcements</h2>
+        <p style="margin: 0; color: var(--text-muted); font-size: 14px;">Message any class, department, teacher, student, or broadcast school-wide announcements.</p>
+      </div>
+      <app-chat-panel mode="full" [allowAnnouncements]="true"></app-chat-panel>
+    </div>
+  </main>
+</div>

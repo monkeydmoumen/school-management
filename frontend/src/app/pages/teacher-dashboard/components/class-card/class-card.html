@@ -1,0 +1,21 @@
+<div class="class-card" (click)="enterClass()">
+  <div class="card-header">
+    <div>
+      <span class="code-pill">{{ assignment.subjectCode }}</span>
+      <h3>{{ assignment.subjectName }}</h3>
+    </div>
+    <span class="badge">{{ assignment.levelName }}</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row">
+      <span>Class: <strong>{{ assignment.classroomName }}</strong></span>
+      <span class="coef-pill" *ngIf="assignment.coefficient">Coef ×{{ assignment.coefficient }}</span>
+    </div>
+    <div class="meta-sub" *ngIf="assignment.studentCount !== undefined">
+      {{ assignment.studentCount }} Student(s) · Live Class Chat Ready
+    </div>
+  </div>
+  <div class="card-footer">
+    <button>Open Class &amp; Chat →</button>
+  </div>
+</div>
